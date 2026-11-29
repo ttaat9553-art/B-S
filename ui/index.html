@@ -368,7 +368,7 @@ function setupView() {
       ${li(3, "Apple ID", s3)}
       ${li(4, "Done", `<button class="btn" onclick="act('settings',{settings:{setup_done:true}})">Open the store</button>`)}
     </ol></div>
-    ${!paired ? `<button class="btn secondary" onclick="pickPairing()">Import pairing file (.pair / .plist)</button>` : ""}
+    <button class="btn secondary" onclick="pickPairing()">Import or replace pairing file (.pair / .plist)</button>
     ${paired ? `<div class="small muted" style="text-align:center">Paired with ${esc(st.device_name || "this device")}</div>` : ""}
     <button class="link bad" style="text-align:center" onclick="ask({title:'Start again?', message:'BariStore forgets the pairing, the Apple ID session and its settings, and setup starts from the beginning. Apps stay on the device.', ok:'Start again', danger:true, run:reset})">Start again</button>
   </div>`;
