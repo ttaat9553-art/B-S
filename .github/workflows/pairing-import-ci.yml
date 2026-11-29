@@ -31,10 +31,7 @@ jobs:
         env:
           CARGO_TARGET_WASM32_WASIP1_RUNNER: node scripts/rootshell.mjs
         run: |
-          cargo test --locked --target wasm32-wasip1 -- --test-threads=1 \\
-            --skip openssl --skip csr_verifies --skip opens_ours --skip usable_p12 --skip signature_in_one_pass \\
-            --skip redirects_chunks --skip a_lost_connection --skip shares_a_file --skip signs_and_packs \\
-            --skip a_big_upload
+          cargo test --locked --target wasm32-wasip1 -- --test-threads=1 --skip openssl --skip csr_verifies --skip opens_ours --skip usable_p12 --skip signature_in_one_pass --skip redirects_chunks --skip a_lost_connection --skip shares_a_file --skip signs_and_packs --skip a_big_upload
       - name: Build release WebAssembly binary
         run: cargo build --release --locked --target wasm32-wasip1
       - name: Verify output
@@ -48,7 +45,4 @@ jobs:
           if gh release view pairing-import >/dev/null 2>&1; then
             gh release delete pairing-import --cleanup-tag --yes
           fi
-          gh release create pairing-import --prerelease \\
-            --title "BariStore pairing-import build" \\
-            --notes "Successful pairing-import build from commit ${GITHUB_SHA}. Install from https://ttaat9553-art.github.io/B-S/." \\
-            --target "${GITHUB_SHA}" baristore.wasm baristore.wasm.sha256
+          gh release create pairing-import --prerelease --title "BariStore pairing-import build" --notes "Successful pairing-import build from commit ${GITHUB_SHA}. Install from https://ttaat9553-art.github.io/B-S/." --target "${GITHUB_SHA}" baristore.wasm baristore.wasm.sha256
