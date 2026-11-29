@@ -21,7 +21,8 @@ if ! grep -Eq '"conclusion"[[:space:]]*:[[:space:]]*"success"' .baristore/runs.j
   exit 1
 fi
 run_line=$(grep -Eo -m 1 '"id"[[:space:]]*:[[:space:]]*[0-9]+' .baristore/runs.json)
-run_id=$(printf '%s' "$run_line" | sed 's/.*:[[:space:]]*//')
+run_id=${run_line#*:}
+case "$run_id" in " "*) run_id=${run_id# };; esac
 rm -f .baristore/runs.json
 if [ -z "$run_id" ]; then
   echo "Could not find a successful build."
@@ -34,7 +35,8 @@ if ! grep -Eq '"name"[[:space:]]*:[[:space:]]*"baristore-wasm"' .baristore/artif
   exit 1
 fi
 artifact_line=$(grep -Eo -m 1 '"id"[[:space:]]*:[[:space:]]*[0-9]+' .baristore/artifacts.json)
-artifact_id=$(printf '%s' "$artifact_line" | sed 's/.*:[[:space:]]*//')
+artifact_id=${artifact_line#*:}
+case "$artifact_id" in " "*) artifact_id=${artifact_id# };; esac
 rm -f .baristore/artifacts.json
 if [ -z "$artifact_id" ]; then
   echo "Could not find the BariStore build artifact."
