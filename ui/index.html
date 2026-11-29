@@ -1131,7 +1131,7 @@ function pickPairing() {
   document.querySelectorAll("input.picker").forEach((i) => i.remove());
   const input = document.createElement("input");
   input.type = "file";
-  input.accept = ".pair,.plist,application/x-plist,application/xml,text/xml";
+  // Do not filter by extension or MIME type: iOS Files may mark valid plist files as unavailable.
   input.className = "picker";
   document.body.appendChild(input);
   input.addEventListener("change", async () => {
