@@ -368,6 +368,7 @@ function setupView() {
       ${li(3, "Apple ID", s3)}
       ${li(4, "Done", `<button class="btn" onclick="act('settings',{settings:{setup_done:true}})">Open the store</button>`)}
     </ol></div>
+    ${!paired ? `<button class="btn secondary" onclick="pickPairing()">Import pairing file (.pair / .plist)</button>` : ""}
     ${paired ? `<div class="small muted" style="text-align:center">Paired with ${esc(st.device_name || "this device")}</div>` : ""}
     <button class="link bad" style="text-align:center" onclick="ask({title:'Start again?', message:'BariStore forgets the pairing, the Apple ID session and its settings, and setup starts from the beginning. Apps stay on the device.', ok:'Start again', danger:true, run:reset})">Start again</button>
   </div>`;
@@ -1001,6 +1002,7 @@ function optionsView() {
     <div class="card"><div class="row"><div class="grow"><div>${st.paired ? "Paired" : "Not paired"}</div>
       <div class="muted small">${esc(st.device_name || "")}${st.devmode === false ? " · Developer Mode off" : ""}</div></div></div>
       ${st.paired ? `<div class="row"><button class="link" onclick="exportPairing()">Export pairing file</button></div>` : ""}
+      <div class="row"><button class="link" onclick="pickPairing()">Import pairing file (.pair / .plist)</button></div>
       <div class="row"><button class="link" onclick="act('pair')">Pair again</button></div></div>
     <h2>Install options</h2>
     <div class="card">
@@ -1124,6 +1126,35 @@ function removeAnisette(url) {
   act("anisette_remove", { url }).then(() => { if (sheet?.kind === "anisette") renderSheet(); });
 }
 function setTheme(t) { applyTheme(t); S.settings.theme = t; render(); act("settings", { settings: { theme: t } }); }
+/** Choose a RemotePairing file from iOS Files and import its bytes as a plist. */
+function pickPairing() {
+  document.querySelectorAll("input.picker").forEach((i) => i.remove());
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".pair,.plist,application/x-plist,application/xml,text/xml";
+  input.className = "picker";
+  document.body.appendChild(input);
+  input.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (!file) return;
+    if (!file.size || file.size > (1 << 20)) {
+      toast("Choose a non-empty pairing file smaller than 1 MB.");
+      return;
+    }
+    try {
+      const response = await timed(T + "/api/import-pairing", { method: "POST", body: file }, 60000);
+      const result = await response.json();
+      await poll();
+      toast(result.message || (result.ok ? "Pairing file imported." : "Could not import that pairing file."));
+    } catch (e) {
+      toast("Could not read or import that pairing file. Try again.");
+    }
+  });
+  input.addEventListener("cancel", () => input.remove());
+  input.click();
+}
+
 async function exportPairing() {
   const r = await act("export_pairing");
   if (!r.ok) { toast(r.message); return; }

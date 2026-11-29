@@ -152,6 +152,35 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                             Connection: close\r\n\r\n");
         return stream.write_all(head.as_bytes()).await;
     }
+    if method == "POST" && route.split('?').next() == Some("/api/import-pairing") {
+        // Pairing plists are small. This endpoint is under the same random
+        // path token and loopback Host check as every other private API.
+        if length == 0 {
+            let reply = json!({"ok": false, "message": "Choose a pairing file first."});
+            return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
+        }
+        if length > 1 << 20 {
+            return respond(&mut stream, "413 Too Large", "text/plain", b"").await;
+        }
+        let mut body: Vec<u8> = buf[header_end..].iter().copied().take(length).collect();
+        while body.len() < length {
+            let n = read_some(&mut stream, &mut chunk, BODY_WAIT).await?;
+            if n == 0 {
+                break;
+            }
+            body.extend_from_slice(&chunk[..n]);
+        }
+        if body.len() != length {
+            return respond(&mut stream, "400 Bad Request", "text/plain", b"Incomplete pairing file").await;
+        }
+        used();
+        let reply = match app.import_pairing(&body).await {
+            Ok(message) => json!({"ok": true, "message": message}),
+            Err(message) => json!({"ok": false, "message": message}),
+        };
+        used();
+        return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
+    }
     if method == "POST" && route.starts_with("/api/upload-icon") {
         // A picture for an app's icon (the page sends it square, 512 px).
         if length > 4 << 20 {

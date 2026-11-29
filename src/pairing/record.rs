@@ -117,6 +117,24 @@ impl PairingRecord {
         plist_xml(&self.host.base_dict())
     }
 
+    /// Reads a pairing file supplied by the user. Unlike an old internal record,
+    /// an imported file must carry every RemotePairing host secret: silently
+    /// inventing a missing alt_irk would make its advertised identity unusable.
+    pub fn from_import_bytes(bytes: &[u8]) -> Option<Self> {
+        let d = plist::from_bytes::<Value>(bytes).ok()?.into_dictionary()?;
+        let data_len = |key: &str, len: usize| {
+            d.get(key).and_then(Value::as_data).is_some_and(|v| v.len() == len)
+        };
+        if !data_len("private_key", 32)
+            || !data_len("public_key", 32)
+            || !data_len("alt_irk", 16)
+            || !d.get("identifier").and_then(Value::as_string).is_some_and(|s| !s.trim().is_empty())
+        {
+            return None;
+        }
+        Self::from_bytes(bytes)
+    }
+
     pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
         let d = plist::from_bytes::<Value>(bytes).ok()?.into_dictionary()?;
         let host = HostIdentity::from_dict(&d)?;
@@ -145,6 +163,21 @@ pub fn plist_xml(d: &Dictionary) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn import_requires_complete_remote_pairing_identity() {
+        let host = HostIdentity::generate();
+        let bytes = plist_xml(&host.base_dict());
+        assert!(PairingRecord::from_import_bytes(&bytes).is_some());
+
+        let mut incomplete = host.base_dict();
+        incomplete.remove("alt_irk");
+        assert!(PairingRecord::from_import_bytes(&plist_xml(&incomplete)).is_none());
+
+        let mut mismatched = host.base_dict();
+        mismatched.insert("public_key".into(), Value::Data(vec![0; 32]));
+        assert!(PairingRecord::from_import_bytes(&plist_xml(&mismatched)).is_none());
+    }
 
     #[test]
     fn record_roundtrip() {

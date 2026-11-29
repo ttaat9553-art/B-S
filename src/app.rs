@@ -10,7 +10,7 @@ use tokio::sync::{oneshot, Mutex as AsyncMutex};
 use crate::apple::{anisette, gsa, portal};
 use crate::device::{services, session::{self, Session}};
 use crate::install::{self, Installed, Options};
-use crate::pairing::flow;
+use crate::pairing::{flow, record::PairingRecord};
 use crate::{logf, rt, state, store};
 
 #[derive(Clone, Default, Serialize)]
@@ -369,6 +369,30 @@ impl App {
                 Ok(format!("Paired with {}. Not connected yet: check LocalDevVPN.", record.peer.name))
             }
         }
+    }
+
+    /// Imports a RemotePairing plist without touching the Apple ID or signing data.
+    /// The old record stays in place unless the new file validates and saves.
+    pub async fn import_pairing(&self, bytes: &[u8]) -> Result<String, String> {
+        let _busy = self.busy.try_lock()
+            .map_err(|_| "Wait for the current task to finish before importing a pairing file.".to_string())?;
+        let record = PairingRecord::from_import_bytes(bytes)
+            .ok_or("This is not a valid BariStore/RemotePairing .pair file.".to_string())?;
+        state::write_private(&flow::record_path(), &record.to_xml())
+            .map_err(|e| format!("The pairing file is valid, but could not be saved: {e}"))?;
+
+        *self.session.lock().await = None;
+        {
+            let mut i = self.inner.lock().unwrap();
+            i.setup.paired = true;
+            i.setup.udid = record.peer.udid.clone();
+            i.setup.device_name = record.peer.name.clone();
+            i.setup.devmode = None;
+            i.device_apps.clear();
+            i.app_ids = Json::Null;
+        }
+        logf!("pairing: imported RemotePairing identity {}", record.host.identifier);
+        Ok("Pairing file imported. Connect LocalDevVPN before using the device. Your Apple ID and certificates were left unchanged.".into())
     }
 
     // --- Apple ----------------------------------------------------------
