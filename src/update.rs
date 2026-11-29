@@ -8,7 +8,8 @@
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
-const RELEASES: &str = "https://api.github.com/repos/barismd/BariStore/releases?per_page=20";
+// This fork publishes its rootshell WASM build as the pairing-import prerelease.
+const RELEASES: &str = "https://api.github.com/repos/ttaat9553-art/B-S/releases?per_page=20";
 const FILE: &str = "baristore.wasm";
 
 /// What every build carries, so a download is known to be BariStore and
@@ -46,9 +47,12 @@ async fn get(http: &crate::http::Client, url: String) -> Result<crate::http::Res
 /// takes test builds. Newest by when it was published, not in the order
 /// GitHub lists releases (by version).
 async fn published(http: &crate::http::Client) -> Result<(String, String), String> {
-    let testing = env!("CARGO_PKG_VERSION").contains('-');
+    // This fork intentionally publishes pairing-import builds as prereleases,
+    // even though the package version remains the upstream stable version.
+    // Always include prereleases so install-time verification and self-update
+    // compare against this fork rather than upstream BariStore.
     let list: Vec<serde_json::Value> = get(http, RELEASES.into()).await?.json().await.map_err(|e| e.to_string())?;
-    let (url, sums) = newest(&list, testing).ok_or("no release has a rootshell build yet")?;
+    let (url, sums) = newest(&list, true).ok_or("no release has a rootshell build yet")?;
     let sums = get(http, sums).await?.text().await.map_err(|e| e.to_string())?;
     let want = sums.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
     if want.len() != 64 {
