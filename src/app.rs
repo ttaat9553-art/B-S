@@ -414,7 +414,17 @@ impl App {
             // account and says what failed.
             Err(e) => {
                 logf!("apple: saved session unusable: {e}");
-                Err(format!("Apple did not accept the saved sign-in ({e}). Try again, or sign in again in Options."))
+                let lower = e.to_lowercase();
+                let connection_failure = ["timed out", "timeout", "cannot connect", "connection refused",
+                    "connection reset", "network is unreachable", "dns"]
+                    .iter().any(|term| lower.contains(term))
+                    && (e.contains("https://") || lower.contains("anisette"));
+                let advice = if connection_failure {
+                    " If the saved Anisette server is unreachable or timed out, sign in again in Options and select another Anisette server."
+                } else {
+                    " Try again, or sign in again in Options."
+                };
+                Err(format!("Apple did not accept the saved sign-in ({e}).{advice}"))
             }
         }
     }
