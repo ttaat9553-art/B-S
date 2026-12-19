@@ -445,7 +445,7 @@ pub async fn prepare_and_sign(ctx: &Context<'_>, shared: &mut Option<Shared>, ip
     let copy_group = if opts.copy.is_empty() {
         None
     } else {
-        Some(crate::rt::block_in_place(|| bundle::livecontainer_copy(&mut ipa, &opts.copy, team))?)
+        Some(crate::rt::block_in_place(|| ipa.livecontainer_copy(&opts.copy, team))?)
     };
     let main = ipa.main_app()?;
     if !opts.icon.is_empty() {
