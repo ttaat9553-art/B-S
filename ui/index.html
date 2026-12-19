@@ -879,7 +879,7 @@ async function cloneLocal() {
   closeSheet();
   act("clone_local", { path: ipa.path, copy }).then((r) => { if (!r.ok) toast(r.message); });
 }
-function installLocal() {
+async function installLocal() {
   const ipa = sheet.ipa, o = installOpts(ipa);
   if (!o) return;
   closeSheet();
