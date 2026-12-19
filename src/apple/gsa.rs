@@ -716,11 +716,19 @@ async fn login_on(gs: &GrandSlam, email: &str, password: &str, ask: &CodeAsker) 
 pub struct Route {
     pub server: String,
     pub claim: Claim,
+    /// The exact client info used at sign-in. Keeping it means a saved
+    /// session can resume even when its original Anisette server is down.
+    pub advertised: Option<ClientInfo>,
 }
 
 impl Route {
     fn save(&self) {
-        let _ = std::fs::write(state::path("anisette-server"), format!("{}\n{}", self.server, self.claim.name()));
+        let mut lines = vec![self.server.clone(), self.claim.name().to_string()];
+        if let Some(info) = &self.advertised {
+            lines.push(info.client_info.clone());
+            lines.push(info.user_agent.clone());
+        }
+        let _ = std::fs::write(state::path("anisette-server"), lines.join("\n"));
     }
 
     fn saved() -> Option<Route> {
@@ -728,7 +736,10 @@ impl Route {
         let mut lines = text.lines().map(str::trim);
         let server = lines.next().filter(|s| !s.is_empty())?.to_string();
         let claim = lines.next().and_then(Claim::from_name).unwrap_or(Claim::Advertised);
-        Some(Route { server, claim })
+        let client_info = lines.next().filter(|s| !s.is_empty()).map(str::to_string);
+        let user_agent = lines.next().unwrap_or("").to_string();
+        let advertised = client_info.map(|client_info| ClientInfo { client_info, user_agent });
+        Some(Route { server, claim, advertised })
     }
 }
 
@@ -784,7 +795,7 @@ pub async fn login(email: &str, password: &str, ask: &CodeAsker, status: &dyn Fn
             logf!("gsa: trying {host} as {} ({})", claim.name(), gs.info.client_info);
             match login_on(&gs, &email, password, ask).await {
                 Ok(account) => {
-                    Route { server: server.clone(), claim }.save();
+                    Route { server: server.clone(), claim, advertised: Some(advertised.clone()) }.save();
                     return Ok((gs, account));
                 }
                 Err(LoginError::ServiceRefused(why)) => {
@@ -819,9 +830,15 @@ pub async fn login(email: &str, password: &str, ask: &CodeAsker, status: &dyn Fn
 pub async fn resume() -> Result<(GrandSlam, Account), String> {
     let mut account = Account::load().ok_or("not signed in")?;
     let route = Route::saved().unwrap_or_else(|| Route {
-        server: anisette::chosen().unwrap_or_else(|| SERVERS[0].into()), claim: Claim::Advertised,
+        server: anisette::chosen().unwrap_or_else(|| SERVERS[0].into()),
+        claim: Claim::Advertised,
+        advertised: None,
     });
-    let advertised = Anisette::advertised(&http_client(), &route.server).await?;
+    let http = http_client();
+    let advertised = match route.advertised.clone() {
+        Some(info) => info,
+        None => Anisette::advertised_for(&http, &route.server, route.claim).await?,
+    };
     let gs = GrandSlam::connect(&route.server, &advertised, route.claim).await?;
     if !account.token_fresh() {
         app_token(&gs, &mut account).await.map_err(|e| e.to_string())?;
