@@ -26,6 +26,9 @@ pub struct Options {
     /// see `icons::custom_icon`); "" keeps the app's own.
     #[serde(default)]
     pub icon: String,
+    /// Make a LiveContainer2/3 copy using LiveContainer's own bundle transformation.
+    #[serde(default)]
+    pub copy: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -439,6 +442,11 @@ pub async fn prepare_and_sign(ctx: &Context<'_>, shared: &mut Option<Shared>, ip
         let n = ipa.drop_extensions()?;
         logf!("install: removed {n} extension files");
     }
+    let copy_group = if opts.copy.is_empty() {
+        None
+    } else {
+        Some(crate::rt::block_in_place(|| bundle::livecontainer_copy(&mut ipa, &opts.copy, team))?)
+    };
     let main = ipa.main_app()?;
     if !opts.icon.is_empty() {
         let picture = crate::icons::custom_icon(&opts.icon).ok_or("The icon you chose is gone: choose it again.")?;
@@ -491,7 +499,7 @@ pub async fn prepare_and_sign(ctx: &Context<'_>, shared: &mut Option<Shared>, ip
     if !shared.on_device.contains(&ids[&main.dir]) {
         shared.on_device.push(ids[&main.dir].clone());
     }
-    let group = group_for(&main.id, team, &ipa);
+    let group = copy_group.or_else(|| group_for(&main.id, team, &ipa));
     let group_id = match &group {
         Some(group) => portal.group_id(team, group).await.map_err(|e| e.to_string())?,
         None => None,
@@ -576,7 +584,7 @@ pub async fn prepare_and_sign(ctx: &Context<'_>, shared: &mut Option<Shared>, ip
     };
     status("Signing".into());
     let started = std::time::Instant::now();
-    let kind = kind_for(&main.id, has_sidestore_framework(&ipa));
+    let kind = if opts.copy.is_empty() { kind_for(&main.id, has_sidestore_framework(&ipa)) } else { "" };
     let out = crate::rt::block_in_place(|| {
         let packing = bundle::sign(&mut ipa, &plan, &signed_path(),
             &mut |n, t| progress(format!("Signing {n} of {t}"), (n * 100 / t.max(1)) as u32))?;

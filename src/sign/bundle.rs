@@ -329,6 +329,83 @@ pub fn icon(path: &std::path::Path) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+/// Changes LC_UUID in every 64-bit thin slice, including slices in a FAT Mach-O.
+fn livecontainer_new_uuid(mut data: Vec<u8>) -> Result<Vec<u8>, String> {
+    fn thin(data: &mut [u8], at: usize) -> Result<bool, String> {
+        if data.get(at..at + 4) != Some(&[0xcf, 0xfa, 0xed, 0xfe]) { return Ok(false); }
+        if at + 32 > data.len() { return Err("LiveContainer's Mach-O header is truncated.".into()); }
+        let ncmds = u32::from_le_bytes(data[at + 16..at + 20].try_into().unwrap());
+        let mut off = at + 32;
+        let mut changed = false;
+        for _ in 0..ncmds {
+            if off + 8 > data.len() { return Err("LiveContainer's Mach-O load commands are truncated.".into()); }
+            let cmd = u32::from_le_bytes(data[off..off + 4].try_into().unwrap());
+            let size = u32::from_le_bytes(data[off + 4..off + 8].try_into().unwrap()) as usize;
+            if size < 8 || off.checked_add(size).is_none_or(|end| end > data.len()) {
+                return Err("LiveContainer's Mach-O has an invalid load command.".into());
+            }
+            if cmd == 0x1b && size >= 24 {
+                data[off + 8..off + 24].copy_from_slice(&rand::random::<[u8; 16]>());
+                changed = true;
+            }
+            off += size;
+        }
+        Ok(changed)
+    }
+    let mut changed = false;
+    if data.get(..4) == Some(&[0xca, 0xfe, 0xba, 0xbe]) {
+        if data.len() < 8 { return Err("LiveContainer's universal executable is truncated.".into()); }
+        let count = u32::from_be_bytes(data[4..8].try_into().unwrap()) as usize;
+        if 8usize.checked_add(count.saturating_mul(20)).is_none_or(|end| end > data.len()) {
+            return Err("LiveContainer's universal executable has an invalid architecture table.".into());
+        }
+        for i in 0..count {
+            let p = 8 + i * 20 + 8;
+            let offset = u32::from_be_bytes(data[p..p + 4].try_into().unwrap()) as usize;
+            changed |= thin(&mut data, offset)?;
+        }
+    } else {
+        changed = thin(&mut data, 0)?;
+    }
+    if !changed { return Err("LiveContainer's executable has no supported LC_UUID to regenerate.".into()); }
+    Ok(data)
+}
+
+#[cfg(test)]
+mod livecontainer_uuid_tests {
+    use super::livecontainer_new_uuid;
+
+    fn thin_macho() -> Vec<u8> {
+        let mut data = vec![0u8; 56];
+        data[..4].copy_from_slice(&[0xcf, 0xfa, 0xed, 0xfe]);
+        data[16..20].copy_from_slice(&1u32.to_le_bytes());
+        data[20..24].copy_from_slice(&24u32.to_le_bytes());
+        data[32..36].copy_from_slice(&0x1bu32.to_le_bytes());
+        data[36..40].copy_from_slice(&24u32.to_le_bytes());
+        data
+    }
+
+    #[test]
+    fn regenerates_thin_macho_uuid() {
+        let original = thin_macho();
+        let changed = livecontainer_new_uuid(original.clone()).unwrap();
+        assert_ne!(&changed[40..56], &original[40..56]);
+    }
+
+    #[test]
+    fn regenerates_uuid_in_fat_architecture() {
+        let thin = thin_macho();
+        let mut fat = vec![0u8; 28];
+        fat[..4].copy_from_slice(&[0xca, 0xfe, 0xba, 0xbe]);
+        fat[4..8].copy_from_slice(&1u32.to_be_bytes());
+        fat[16..20].copy_from_slice(&28u32.to_be_bytes());
+        fat[20..24].copy_from_slice(&(thin.len() as u32).to_be_bytes());
+        fat.extend_from_slice(&thin);
+        let changed = livecontainer_new_uuid(fat.clone()).unwrap();
+        assert_ne!(&changed[68..84], &fat[68..84]);
+    }
+}
+
 impl Ipa {
     /// Reads the IPA at `path`. Only what signing changes or reads is kept in
     /// memory (plists, profiles, symlinks, fat binaries); a thin binary only
@@ -452,6 +529,83 @@ impl Ipa {
         let mode = self.files.get(&path).map(|e| e.mode).unwrap_or(0o644);
         self.put(&path, out, mode);
         Ok(())
+    }
+
+    /// Rebuilds a LiveContainer IPA as one of LiveContainer's own independent copies.
+    /// Returns the App Group the copy must share with the primary LiveContainer.
+    pub fn livecontainer_copy(&mut self, name: &str, team: &str) -> Result<String, String> {
+        if !matches!(name, "LiveContainer2" | "LiveContainer3") {
+            return Err("Choose LiveContainer2 or LiveContainer3.".into());
+        }
+        let app = self.main_app()?;
+        if !app.id.eq_ignore_ascii_case("com.kdt.livecontainer") {
+            return Err("The selected IPA is not the original LiveContainer app.".into());
+        }
+        let has_side_store = self.files.keys().any(|p|
+            p.contains("/Frameworks/SideStoreApp.framework/") ||
+            p.contains("/Frameworks/SideStore.framework/"));
+        let group = if has_side_store {
+            format!("group.com.SideStore.SideStore.{team}")
+        } else {
+            format!("group.com.kdt.livecontainer.{team}")
+        };
+        let mut info = app.info.clone();
+        info.insert("CFBundleDisplayName".into(), Value::String(name.into()));
+        info.insert("CFBundleName".into(), Value::String(name.into()));
+        info.insert("CFBundleIdentifier".into(), Value::String(format!("com.kdt.{name}")));
+        info.insert("CFBundleExecutable".into(), Value::String(name.into()));
+        let mut first = info.get("CFBundleURLTypes").and_then(Value::as_array)
+            .and_then(|v| v.first()).and_then(Value::as_dictionary).cloned().unwrap_or_default();
+        first.insert("CFBundleURLSchemes".into(),
+            Value::Array(vec![Value::String(name.to_ascii_lowercase())]));
+        info.insert("CFBundleURLTypes".into(), Value::Array(vec![Value::Dictionary(first)]));
+        for key in ["UTExportedTypeDeclarations", "INIntentsSupported", "NSUserActivityTypes"] {
+            info.remove(key);
+        }
+        info.insert("CFBundleIconName".into(), Value::String("AppIconGrey".into()));
+        for (key, files) in [
+            ("CFBundleIcons", vec!["AppIconGrey60x60"]),
+            ("CFBundleIcons~ipad", vec!["AppIconGrey60x60", "AppIconGrey76x76"]),
+        ] {
+            let mut icons = info.get(key).and_then(Value::as_dictionary).cloned().unwrap_or_default();
+            let mut primary = Dictionary::new();
+            primary.insert("CFBundleIconFiles".into(), Value::Array(
+                files.into_iter().map(|s| Value::String(s.into())).collect()));
+            primary.insert("CFBundleIconName".into(), Value::String("AppIconGrey".into()));
+            icons.insert("CFBundlePrimaryIcon".into(), Value::Dictionary(primary));
+            info.insert(key.into(), Value::Dictionary(icons));
+        }
+        info.insert("PrimaryLiveContainerTeamId".into(), Value::String(team.into()));
+
+        let prefix = format!("{}/", app.dir);
+        let remove = |path: &str| {
+            let Some(rel) = path.strip_prefix(&prefix) else { return false };
+            rel.starts_with("PlugIns/") ||
+            rel.starts_with("Frameworks/SideStoreSupport.framework/") ||
+            rel.starts_with("Frameworks/SideStore.framework/") ||
+            rel.starts_with("Frameworks/SideStoreApp.framework/") ||
+            rel.starts_with("Intents.intentdefinition") ||
+            rel.starts_with("ViewApp.intentdefinition") ||
+            rel.starts_with("Metadata.appintents")
+        };
+        self.files.retain(|path, _| !remove(path));
+        self.order.retain(|path| !remove(path));
+
+        let old = format!("{}/{}", app.dir, app.executable);
+        let new = format!("{}/{}", app.dir, name);
+        let entry = self.files.remove(&old).ok_or("LiveContainer's executable is missing.")?;
+        let mut executable = Vec::new();
+        if let Some(index) = entry.raw {
+            self.source.by_index(index).map_err(|e| e.to_string())?
+                .read_to_end(&mut executable).map_err(|e| e.to_string())?;
+        } else {
+            executable = entry.data;
+        }
+        let executable = livecontainer_new_uuid(executable)?;
+        self.order = self.order.iter().map(|p| if p == &old { new.clone() } else { p.clone() }).collect();
+        self.files.insert(new, Entry::new(executable, entry.mode, false, None));
+        self.write_info(&app.dir, &info)?;
+        Ok(group)
     }
 
     fn code_resources(&self, dir: &str, executable: &str) -> Result<Vec<u8>, String> {

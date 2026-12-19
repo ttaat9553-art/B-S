@@ -741,12 +741,33 @@ impl App {
         let info = crate::sign::bundle::peek(path)?;
         let mut job = self.job().await?;
         let mut installed = Installed {
-            original_id: info.id, name: info.name, version: info.version, ipa_path: path.to_string_lossy().into(),
+            original_id: if opts.copy.is_empty() { info.id } else { format!("com.kdt.{}", opts.copy) },
+            name: if opts.copy.is_empty() { info.name } else { opts.copy.clone() },
+            version: info.version, ipa_path: path.to_string_lossy().into(),
             icon_url: crate::icons::ipa_icon_url(path), ..Default::default()
         };
         let reuse = replacing(&mut installed, reuse);
         let done = self.sign_and_install(&mut job, path.to_path_buf(), opts, reuse, installed).await?;
         Ok(done + &self.finish(&job).await)
+    }
+
+    /// Creates a LiveContainer2/3 copy from an IPA already received by BariStore.
+    /// If the installed app has no retained IPA, the page asks the user to pick one from Files.
+    pub async fn clone_local(&self, path: &str, copy: &str) -> Result<String, String> {
+        if !matches!(copy, "LiveContainer2" | "LiveContainer3") {
+            return Err("Choose LiveContainer2 or LiveContainer3.".into());
+        }
+        let path = std::path::Path::new(path);
+        if path.parent() != Some(state::path("ipas").as_path()) || !path.is_file() {
+            return Err("BariStore no longer has that IPA. Choose the LiveContainer IPA from Files.".into());
+        }
+        let info = crate::sign::bundle::peek(path)?;
+        if !info.id.eq_ignore_ascii_case("com.kdt.livecontainer") {
+            return Err("The selected IPA is not the original LiveContainer app.".into());
+        }
+        let opts = Options { copy: copy.into(), ..Options::default() };
+        let path = path.to_string_lossy().into_owned();
+        self.install_local(&path, opts, install::Reuse::default()).await
     }
 
     async fn sign_and_install(&self, job: &mut Job, ipa: std::path::PathBuf, opts: Options, reuse: install::Reuse,

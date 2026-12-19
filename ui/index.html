@@ -765,10 +765,38 @@ function installToLc() {
   act("lc_install", { key: a.key, version: pickVersion, name: a.name });
 }
 
+// ---------------------------------------------------------------- LiveContainer copies
+function cloneLiveContainer() { openSheet({ kind: "lcclone-target" }); }
+function chooseCloneTarget(target) { openSheet({ kind: "lcclone-source", target }); }
+function cloneTargetSheet() {
+  return { title: "Create a LiveContainer copy", body:
+    "<p>Which copy do you want to create?</p>" +
+    '<button class="btn" data-target="LiveContainer2" onclick="chooseCloneTarget(this.dataset.target)">LiveContainer2</button>' +
+    '<button class="btn" data-target="LiveContainer3" onclick="chooseCloneTarget(this.dataset.target)">LiveContainer3</button>' };
+}
+function cloneSourceSheet() {
+  return { title: "Choose the LiveContainer source", body:
+    "<p>Choose where BariStore should get the original LiveContainer IPA.</p>" +
+    '<button class="btn" onclick="cloneFromInstalled()">Installed on this device</button>' +
+    '<button class="btn secondary" onclick="cloneFromFile()">IPA file from Files</button>' };
+}
+function cloneFromInstalled() {
+  const target = sheet.target;
+  const installed = (S.installed || []).find((i) =>
+    (i.kind === "livecontainer" || i.kind === "livecontainer+sidestore") && i.ipa && i.ipa_path);
+  if (installed) {
+    closeSheet();
+    act("clone_local", { path: installed.ipa_path, copy: target }).then((r) => { if (!r.ok) toast(r.message); });
+  } else {
+    pickIpa(target);
+  }
+}
+function cloneFromFile() { pickIpa(sheet.target); }
+
 // ---------------------------------------------------------------- add IPA
 /** Files' picker. Its input stays in the page until it answers: iOS can drop a detached one, and its change
  *  event with it, while it copies a big file out of Files. A sheet says what is going on meanwhile. */
-function pickIpa() {
+function pickIpa(cloneTarget = "") {
   document.querySelectorAll("input.picker").forEach((i) => i.remove());
   const input = document.createElement("input");
   input.type = "file"; input.accept = ".ipa,application/octet-stream"; input.className = "picker";
@@ -777,24 +805,24 @@ function pickIpa() {
   input.addEventListener("change", () => {
     const file = input.files[0];
     input.remove();
-    if (file && waiting()) uploadIpa(file); else if (waiting()) closeSheet();
+    if (file && waiting()) uploadIpa(file, cloneTarget); else if (waiting()) closeSheet();
   });
   input.addEventListener("cancel", () => { input.remove(); if (waiting()) closeSheet(); });
-  openSheet({ kind: "picking", input });
+  openSheet({ kind: "picking", input, cloneTarget });
   input.click();
 }
 function pickingSheet() {
   return {
-    title: "Add IPA",
+    title: sheet.cloneTarget ? "Choose LiveContainer IPA" : "Add IPA",
     body: `<p>Choose an .ipa file.</p><div class="bar indet"><i></i></div>
       <p class="muted small">A big app takes a moment to open: iOS copies it out of Files for BariStore first.</p>`,
     foot: `<button class="btn secondary" onclick="closeSheet()">Cancel</button>`,
   };
 }
 /** Sends the file to BariStore, which keeps it on disk and reads the app inside. */
-function uploadIpa(file) {
+function uploadIpa(file, cloneTarget = "") {
   const xhr = new XMLHttpRequest();
-  openSheet({ kind: "upload", name: file.name, size: file.size, sent: 0, reading: false, started: Date.now(), xhr });
+  openSheet({ kind: "upload", name: file.name, size: file.size, sent: 0, reading: false, started: Date.now(), xhr, cloneTarget });
   const mine = () => sheet?.kind === "upload" && sheet.xhr === xhr;
   xhr.upload.onprogress = (e) => { if (mine()) { sheet.sent = e.loaded; renderSheet(); } };
   xhr.upload.onload = () => { if (mine()) { sheet.reading = true; renderSheet(); } };
@@ -805,7 +833,7 @@ function uploadIpa(file) {
     if (!r.ok) { closeSheet(); toast(r.message); return; }
     opts = freshOpts();
     ipaInfo = { state: "ok", ...r.info };
-    openSheet({ kind: "local", ipa: r });
+    openSheet({ kind: "local", ipa: r, cloneTarget });
     copyDefaults(r);
     renderSheet();
     loadAppIds(true);
@@ -831,6 +859,13 @@ function uploadSheet() {
 }
 function cancelUpload() { const xhr = sheet?.xhr; closeSheet(); xhr?.abort(); }
 function localSheet(ipa) {
+  if (sheet.cloneTarget) return {
+    title: "Create LiveContainer copy",
+    head: `${iconHtml({ name: ipa.name, icon_url: ipa.icon_url }, true)}<div class="grow"><div style="font-size:20px;font-weight:700" class="ell">${esc(ipa.name)}</div>
+      <div class="muted small ell">${esc(ipa.bundle_id)}</div></div>`,
+    body: `<p>This IPA will be transformed into ${esc(sheet.cloneTarget)} and installed as a separate app.</p>`,
+    foot: `<button class="btn" onclick="cloneLocal()">Create ${esc(sheet.cloneTarget)}</button>`,
+  };
   return {
     head: `${iconHtml({ name: ipa.name, icon_url: ipa.icon_url }, true)}<div class="grow"><div style="font-size:20px;font-weight:700" class="ell">${esc(ipa.name)}</div>
       <div class="muted small ell">${esc(ipa.bundle_id)}</div><div class="muted small">${esc(ipa.version)} · ${Math.round(ipa.size / 1e6)} MB</div></div>`,
@@ -839,7 +874,12 @@ function localSheet(ipa) {
       ${hasLiveContainer(ipa) ? `<button class="btn secondary" onclick="installLocalToLc()">Install to LiveContainer</button>` : ""}`,
   };
 }
-async function installLocal() {
+async function cloneLocal() {
+  const ipa = sheet.ipa, copy = sheet.cloneTarget;
+  closeSheet();
+  act("clone_local", { path: ipa.path, copy }).then((r) => { if (!r.ok) toast(r.message); });
+}
+function installLocal() {
   const ipa = sheet.ipa, o = installOpts(ipa);
   if (!o) return;
   closeSheet();
@@ -871,6 +911,7 @@ function myAppsView() {
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`)}
     <div class="card">${apps || `<div class="empty">Apps you install from BariStore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div>`}</div>
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. BariStore itself runs in rootshell and does not count.</div>` : ""}
+    <div class="card"><button class="btn secondary" onclick="cloneLiveContainer()">Clone LiveContainer to LiveContainer2 / 3</button></div>
     ${appIdsHtml()}
   </div>`;
 }
@@ -1317,6 +1358,8 @@ function sheetParts() {
   if (!sheet) return null;
   switch (sheet.kind) {
     case "detail": return detail ? { key: "detail", closable: true, ...detailSheet() } : null;
+    case "lcclone-target": return { key: "lcclone-target", closable: true, ...cloneTargetSheet() };
+    case "lcclone-source": return { key: "lcclone-source", closable: true, ...cloneSourceSheet() };
     case "sources": return { key: "sources", closable: true, ...sourcesSheet() };
     case "appmenu": return { key: "appmenu", closable: true, ...appMenuSheet(sheet.id) };
     case "updates": return { key: "updates", closable: true, ...updatesSheet() };

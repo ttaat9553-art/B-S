@@ -431,6 +431,7 @@ fn options(r: &Json) -> Options {
         remove_extensions: r.get("remove_extensions").and_then(Json::as_bool).unwrap_or(false),
         increased_memory: r.get("increased_memory").and_then(Json::as_bool).unwrap_or(false),
         icon: s(r, "icon"),
+        copy: s(r, "copy"),
     }
 }
 
@@ -595,6 +596,16 @@ async fn action(app: &App, r: &Json) -> Json {
             let opts = options(r);
             app.spawn(&format!("Installing {}", s(r, "name")), Some(r.clone()),
                            move |a| async move { a.install_local(&path, opts, reuse).await });
+            ok("started")
+        }
+        "clone_local" => {
+            let path = s(r, "path");
+            let copy = s(r, "copy");
+            if !matches!(copy.as_str(), "LiveContainer2" | "LiveContainer3") {
+                return fail("Choose LiveContainer2 or LiveContainer3.".into());
+            }
+            app.spawn(&format!("Creating {copy}"), Some(r.clone()),
+                      move |a| async move { a.clone_local(&path, &copy).await });
             ok("started")
         }
         "lc_install" => {
