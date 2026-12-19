@@ -61,6 +61,16 @@ pub fn added() -> Vec<String> {
     list
 }
 
+/// Servers allowed to answer for an identity made by `server`.
+/// A manually selected server is the only fallback; automatic mode tries
+/// the other known servers.
+pub fn fallbacks(server: &str) -> Vec<String> {
+    if let Some(selected) = chosen() {
+        return if selected == server { Vec::new() } else { vec![selected] };
+    }
+    SERVERS.iter().filter(|s| **s != server).map(|s| (*s).to_string()).collect()
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct ClientInfo {
     pub client_info: String,
@@ -133,7 +143,10 @@ impl Claim {
 
 #[derive(Clone)]
 pub struct Anisette {
+    /// Server that originally provisioned this identity; its state file is keyed to it.
     pub server: String,
+    /// Server that most recently answered for this identity.
+    pub via: String,
     /// What this identity signs in as.
     pub info: ClientInfo,
     keychain_id: [u8; 16],
@@ -169,6 +182,33 @@ impl Anisette {
         Ok(advertised)
     }
 
+    /// Recover the client info for an existing identity when its original
+    /// server is down. A fallback is usable only if it advertises a client
+    /// compatible with the saved identity; no new identity is made here.
+    pub async fn advertised_for(http: &crate::http::Client, server: &str, claim: Claim) -> Result<ClientInfo, String> {
+        match Self::advertised(http, server).await {
+            Ok(info) => return Ok(info),
+            Err(first) => {
+                logf!("anisette: {first}");
+                for other in fallbacks(server) {
+                    let info = match Self::advertised(http, &other).await {
+                        Ok(info) => info,
+                        Err(e) => {
+                            logf!("anisette: {e}");
+                            continue;
+                        }
+                    };
+                    if let Some(identity) = Self::new(server, &info, claim) {
+                        if identity.adi_pb.is_some() {
+                            return Ok(info);
+                        }
+                    }
+                }
+                Err(first)
+            }
+        }
+    }
+
     /// The anisette identity for `server` signing in as `claim`; None when
     /// the claim does not fit: only a server naming a Mac can claim another.
     pub fn new(server: &str, advertised: &ClientInfo, claim: Claim) -> Option<Anisette> {
@@ -176,7 +216,7 @@ impl Anisette {
             return None;
         }
         let info = claim.info(advertised);
-        let mut a = Anisette { server: server.into(), info,
+        let mut a = Anisette { server: server.into(), via: server.into(), info,
                                keychain_id: rand::random(), adi_pb: None };
         if let Ok(Value::Dictionary(d)) = plist::from_file::<_, Value>(a.state_path()) {
             if let (Some(id), Some(pb)) = (d.get("keychain_identifier").and_then(Value::as_data),
@@ -184,6 +224,11 @@ impl Anisette {
                 if let Ok(id) = id.try_into() {
                     a.keychain_id = id;
                     a.adi_pb = Some(pb.to_vec());
+                }
+            }
+            if let Some(via) = d.get("via").and_then(Value::as_string) {
+                if fallbacks(server).iter().any(|s| s == via) {
+                    a.via = via.to_string();
                 }
             }
         }
@@ -214,6 +259,9 @@ impl Anisette {
         if let Some(pb) = &self.adi_pb {
             d.insert("adi_pb".into(), Value::Data(pb.clone()));
         }
+        if self.via != self.server {
+            d.insert("via".into(), Value::String(self.via.clone()));
+        }
         let _ = state::write_private(&self.state_path(), &crate::pairing::record::plist_xml(&d));
     }
 
@@ -235,7 +283,7 @@ impl Anisette {
                 body["device_id"] = self.device_id().into();
                 body["md_lu"] = self.local_user().into();
             }
-            let reply = self.get_headers(http, &body).await?;
+            let reply = self.ask_headers(http, &body).await?;
             let text = |k: &str| reply.get(k).and_then(|v| v.as_str()).map(str::to_string);
             match text("result").as_deref() {
                 Some("Headers") => return Ok(Headers {
@@ -258,22 +306,59 @@ impl Anisette {
         Err("anisette provisioning kept failing".into())
     }
 
+    /// Ask the last successful server first, then the identity's owner and
+    /// compatible fallbacks. Only the owner can invalidate this identity.
+    async fn ask_headers(&mut self, http: &crate::http::Client, body: &serde_json::Value) -> Result<serde_json::Value, String> {
+        let mut order = vec![self.via.clone()];
+        let mut alternatives = vec![self.server.clone()];
+        alternatives.extend(fallbacks(&self.server));
+        for server in alternatives {
+            if !order.contains(&server) {
+                order.push(server);
+            }
+        }
+        let mut first_error = None;
+        for server in order {
+            let reply = match Self::get_headers(http, &server, body).await {
+                Ok(reply) => reply,
+                Err(e) => {
+                    logf!("anisette: {e}");
+                    if first_error.is_none() { first_error = Some(e); }
+                    continue;
+                }
+            };
+            let is_headers = reply.get("result").and_then(|v| v.as_str()) == Some("Headers");
+            if server != self.server && !is_headers {
+                let message = reply.get("message").and_then(|v| v.as_str()).unwrap_or("identity not accepted");
+                logf!("anisette: {server} cannot use this identity: {message}");
+                continue;
+            }
+            if server != self.via {
+                logf!("anisette: {server} answers for {}'s identity", self.server);
+                self.via = server;
+                if self.adi_pb.is_some() { self.save(); }
+            }
+            return Ok(reply);
+        }
+        Err(first_error.unwrap_or_else(|| format!("{}: no server could answer for this identity", self.server)))
+    }
+
     /// POST /v3/get_headers; a 5xx is asked again twice (servers have
     /// answered one request in three with 502 at times).
-    async fn get_headers(&self, http: &crate::http::Client, body: &serde_json::Value) -> Result<serde_json::Value, String> {
+    async fn get_headers(http: &crate::http::Client, server: &str, body: &serde_json::Value) -> Result<serde_json::Value, String> {
         let mut asked = 0;
         loop {
             asked += 1;
-            let resp = http.post(format!("{}/v3/get_headers", self.server))
+            let resp = http.post(format!("{server}/v3/get_headers"))
                 .json(body).timeout(Duration::from_secs(20)).send().await
-                .map_err(|e| format!("{}: {e}", self.server))?;
+                .map_err(|e| format!("{server}: {e}"))?;
             if resp.status().is_server_error() && asked < 3 {
-                logf!("anisette: {} answered {}; asking again", self.server, resp.status());
+                logf!("anisette: {server} answered {}; asking again", resp.status());
                 crate::rt::time::sleep(Duration::from_secs(1)).await;
                 continue;
             }
-            return resp.error_for_status().map_err(|e| format!("{}: {e}", self.server))?
-                .json().await.map_err(|e| format!("{}: {e}", self.server));
+            return resp.error_for_status().map_err(|e| format!("{server}: {e}"))?
+                .json().await.map_err(|e| format!("{server}: {e}"));
         }
     }
 
