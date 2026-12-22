@@ -2418,8 +2418,8 @@ class App:
         copied = (left == doctor.ALL or left and not photos or not opened) and ashell.copy(whole)
         if not opened:
             return False, "GitHub did not open. %s" % (
-                "The report is copied: paste it in a new issue at github.com/barismd/BariStore/issues." if copied
-                else "Open a new issue at github.com/barismd/BariStore/issues."), copied
+                "The report is copied: paste it in a new issue at github.com/ttaat9553-art/B-S/issues." if copied
+                else "Open a new issue at github.com/ttaat9553-art/B-S/issues."), copied
         return True, "GitHub shows your report: check it and submit it there.%s" % (
             " It was too long for GitHub's link: it is copied, paste it there." if copied else ""), copied
 
