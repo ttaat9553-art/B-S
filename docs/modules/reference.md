@@ -140,7 +140,7 @@ python3 docs/modules/pack.py my.json Example.bsm --key /secure/path/module.pem
 
 The optional signature.json contains Base64 key and signature fields. Sign the exact bytes of module.json. Publish the SHA-256 fingerprint of your public key independently. A new key cannot replace an installed package. A signature establishes continuity, not author identity or quality. Publish a higher version at the declared updateURL. Updates checks the package without executing it. Unsigned packages always require manual review. Update All accepts only a verified same-key package whose only changes are the version or the contents of an existing news section. Other updates require review.
 
-A repository serves `{"schema":1,"modules":[{"id":"org.example.labels","name":"Labels","url":"https://example.org/Labels.bsm","sha256":"…"}]}`. Supply the full lowercase SHA-256 of the archive. Each entry is checked again when downloaded. Users can add a repository by URL. Submit a module through [Community Modules](https://github.com/barismd/BariStore-Modules).
+A repository serves `{"schema":1,"modules":[{"id":"org.example.labels","name":"Labels","url":"https://example.org/Labels.bsm","sha256":"…"}]}`. Supply the full lowercase SHA-256 of the archive. Each entry is checked again when downloaded. Users can add a repository by URL. Submit a module through [Community Modules](https://github.com/ttaat9553-art/B-S).
 
 Removing a module deletes its package, preferences and access preferences. Installed apps, applied app options, explicitly imported sources and files already delivered to another app are independent user data. Remove those separately if necessary.
 
