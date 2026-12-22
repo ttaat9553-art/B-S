@@ -2943,6 +2943,33 @@ class App:
         except OSError:
             pass
 
+    def import_pairing_file(self, data_base64):
+        """Import a RemotePairing host identity without changing Apple ID or signing data."""
+        if self.busy():
+            raise TaskError("Wait for the current task to finish before importing a pairing file.")
+        try:
+            data = base64.b64decode(data_base64, validate=True)
+        except (ValueError, TypeError):
+            raise TaskError("The pairing file could not be read.")
+        from .pairing import identity
+        record = identity.PairingRecord.from_import_bytes(data)
+        if record is None:
+            raise TaskError("This is not a valid RemotePairing .pair or .plist file.")
+        try:
+            state.write_private(flow.record_path(), record.to_xml())
+        except OSError as e:
+            raise TaskError("The pairing file is valid, but could not be saved: %s" % e)
+        self._drop_session()
+        with self.lock:
+            self.i["setup"].update(paired=True, udid=record.peer.udid,
+                                   device_name=record.peer.name or "this device", devmode=None)
+            self.i["device_apps"] = []
+            self.i["device_checked"] = False
+            self.i["app_ids"] = None
+        log("pairing: imported RemotePairing identity %s" % record.host.identifier)
+        return ("Pairing file imported. Connect the loopback VPN before using the device. "
+                "Your Apple ID and certificates were left unchanged.")
+
     def place_pairing(self, bundle_id):
         kind = next((e.kind for e in install.installed() if e.bundle_id == bundle_id), "")
         if not install.reads_pairing_file(kind):

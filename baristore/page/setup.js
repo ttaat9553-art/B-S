@@ -47,6 +47,14 @@ function setupStep() {
   const st = S.setup;
   return !st.paired ? (st.vpn === true ? 2 : 1) : !st.signed_in && (signingIn || !st.enterprise.length) ? 3 : 4;
 }
+/** Imports a RemotePairing .pair/.plist supplied by the user. */
+function importPairingFile() {
+  pickFile(".pair,.plist,application/x-plist", async (name, data) => {
+    const r = await act("pairing_import", { data });
+    if (r.ok) toast(r.message);
+    else toast(r.message, true);
+  });
+}
 function signIn() {
   signingIn = true;
   act("settings", { settings: { setup_done: false } });
@@ -61,13 +69,6 @@ VIEWS.setup = () => {
   const top = `<div class="top"><img src="logo.png" alt=""><b>BariStore</b>${old ? "" : `<div class="steps" aria-label="${t("Step {0} of {1}", step, 4)}">${dots}</div>`}</div>`;
   const again = st.paired || st.signed_in || st.enterprise.length
     ? `<button class="textbtn bad" onclick="confirmStartAgain()">${t("Start again")}</button>` : "";
-  if (old) {
-    return `<div class="setup">${top}<div style="margin-top:12vh">${sq("warn", COLOURS.orange)}</div>
-      <h1>${t("BariStore needs iOS 27")}</h1>
-      <p class="lead">${t("This device has iOS {0}. BariStore pairs with iOS 27 and later: update the device in {1}, then type <b>baristore</b> in {2} again.",
-        esc(old), t("Settings › General › Software Update"), APP)}</p>
-      <div class="end">${languagePicker()}</div></div>`;
-  }
   let body = "";
   if (step === 1) {
     // What the check said: off Wi-Fi it says only that; on Wi-Fi, whether the loopback VPN answers.
@@ -92,7 +93,8 @@ VIEWS.setup = () => {
       <details><summary>${t("Developer Mode missing?")}</summary>
         <p>${t("Start pairing to reveal it. The floating window shows the code.")}</p></details>
       ${settingsDrawing()}
-      <div class="end"><button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>${again}</div>`;
+      <div class="end">${old ? "" : `<button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>`}
+        <button class="btn sec" onclick="importPairingFile()">${ic("import")}${t("Import pairing file")}</button>${again}</div>`;
   } else if (step === 3) {
     body = `<h1>${t("Apple ID")}</h1>
       <p class="lead">${t("Sign in with your Apple ID. A free one is enough.")}</p>

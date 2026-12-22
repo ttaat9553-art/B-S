@@ -1,0 +1,26 @@
+name: Pairing import checks
+
+on:
+  push:
+    branches:
+      - upgrade/upstream-v1.6.3-pairing-import
+    paths:
+      - "baristore/**"
+      - "tests/test_pairing_import.py"
+      - ".github/workflows/pairing-import-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install cryptography
+      - run: python -m compileall -q baristore
+      - run: python -m unittest tests.test_pairing_import

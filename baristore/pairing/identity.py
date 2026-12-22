@@ -79,6 +79,28 @@ class PairingRecord:
         self.host, self.peer = host, peer
 
     @classmethod
+    def from_import_bytes(cls, data):
+        """Validate a user-supplied RemotePairing plist; never invent missing host secrets."""
+        try:
+            d = plistlib.loads(data)
+        except Exception:
+            return None
+        if not isinstance(d, dict):
+            return None
+        try:
+            if len(bytes(d.get("private_key", b""))) != 32:
+                return None
+            if len(bytes(d.get("public_key", b""))) != 32:
+                return None
+            if len(bytes(d.get("alt_irk", b""))) != 16:
+                return None
+            if not isinstance(d.get("identifier"), str) or not d["identifier"].strip():
+                return None
+        except (TypeError, ValueError):
+            return None
+        return cls.from_bytes(data)
+
+    @classmethod
     def from_bytes(cls, data):
         try:
             d = plistlib.loads(data)
