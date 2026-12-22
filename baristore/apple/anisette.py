@@ -35,7 +35,7 @@ from ..log import line as log
 # Last-resort defaults when both the feed and its cache are unavailable.
 SERVERS = ["https://ani.iloader.app", "https://mac-ani.jkcoxson.com",
            "https://ani.sidestore.io", "https://ani.sidestore.app"]
-SERVER_LIST = "https://raw.githubusercontent.com/barismd/BariStore/anisette/servers.json"
+SERVER_LIST = None  # This fork uses its built-in Anisette server list; no upstream feed.
 _feed_lock = threading.Lock()
 _last_attempt = None
 
@@ -64,6 +64,9 @@ def servers():
 
 
 def _download():
+    # No upstream feed: this fork deliberately uses the built-in server list.
+    if not SERVER_LIST:
+        return None
     # No Apple cookies, identifiers, request headers or redirects.
     r = http.Client(fresh=True).get(SERVER_LIST, timeout=3, redirects=0,
                                     headers={"Accept-Encoding": "identity", "Cache-Control": "no-cache"})
