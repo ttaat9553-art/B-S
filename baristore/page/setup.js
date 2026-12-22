@@ -92,7 +92,8 @@ VIEWS.setup = () => {
       <details><summary>${t("Developer Mode missing?")}</summary>
         <p>${t("Start pairing to reveal it. The floating window shows the code.")}</p></details>
       ${settingsDrawing()}
-      <div class="end"><button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>${again}</div>`;
+      <div class="end"><button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>
+        <button class="btn sec" onclick="pickPairing()">${t("Import pairing file (.pair / .plist)")}</button>${again}</div>`;
   } else if (step === 3) {
     body = `<h1>${t("Apple ID")}</h1>
       <p class="lead">${t("Sign in with your Apple ID. A free one is enough.")}</p>
