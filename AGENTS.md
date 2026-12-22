@@ -52,7 +52,7 @@ setup's **Switching from another version?** takes here (`switch.py`).
   compare their content, not their commits. Test's own files: `BRANCH = "test"` in `baristore/__init__.py`, its
   tarball in `docs/install.sh`, `.github/workflows/test.yml` (the tests on every push to test) and `docs/dev/`
   (the link test page). Its install line:
-  `curl -fsSL https://raw.githubusercontent.com/barismd/BariStore/test/docs/install.sh | sh`. Push to test or
+  `curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh`. Push to test or
   main only when the owner says so; ask first.
 - GitHub issues are the owner's: write nothing on GitHub unless asked.
 
@@ -85,7 +85,7 @@ languages); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/` (Linux), `tes
   **a-Shell mini** has no Pillow: pictures are kept as they are and the page shrinks big ones once
   (`icons.keep_small`), CgBI icons are made plain (`icons.plain`), the user's icon goes through `png.py`. The page
   names the app as the device does (`ashell.app_name()`).
-- **Installed with one line**: `curl -fsSL https://barismd.github.io/BariStore/install.sh | sh` (main's;
+- **Installed with one line**: `curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh` (main's;
   `docs/install.sh`): the code in `~/Documents/.baristore/app`, the command in `~/Documents/bin/baristore`; no
   `cd`, `exit` or `python3 -c` in the script (§ a-Shell). It installs only where `TERM_PROGRAM` is `a-Shell`,
   else it says where BariStore went. It does not start the store: it says to type `baristore`.
