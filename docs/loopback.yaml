@@ -1,5 +1,5 @@
 # BariStore's loopback VPN for Clash Mi: what the device sends to 10.7.0.1 comes back to it
-# (mihomo's tun.loopback-address); everything else goes on as it is. https://barismd.github.io/BariStore/
+# (mihomo's tun.loopback-address); everything else goes on as it is. https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/
 mode: rule
 # No proxy: Clash Mi takes a profile only if it has this key.
 proxies: []
