@@ -1,6 +1,6 @@
 #!/bin/sh
-# BariStore for a-Shell and a-Shell mini (the website's install line, https://barismd.github.io/BariStore/):
-#   curl -fsSL https://barismd.github.io/BariStore/install.sh | sh
+# BariStore for a-Shell and a-Shell mini (this fork's install line, https://barismd.github.io/BariStore/):
+#   curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh
 # Puts BariStore in Documents/.baristore/app and the `baristore` command in
 # Documents/bin (a-Shell looks for commands there). Run it again to install
 # the newest build; `baristore update` does the same from BariStore.
@@ -21,7 +21,7 @@
 if [ "$TERM_PROGRAM" != "a-Shell" ]; then
   echo "BariStore now runs in a-Shell or a-Shell mini (free on the App Store)."
   echo "Open one of them and run this line there:"
-  echo "  curl -fsSL https://barismd.github.io/BariStore/install.sh | sh"
+  echo "  curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh"
   echo "BariStore already on Open Minis or rootshell? It keeps working."
   echo "Its Options > Switch to a-Shell takes everything along: no setup again."
   exit 0
