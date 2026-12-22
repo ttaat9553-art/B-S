@@ -478,18 +478,7 @@ function quit() {
   finishSlide();
   toExitEntry();
 }
-/** Options › Support BariStore, right under the Apple ID (owner, 1.4.0-alpha.4): the owner's Buy Me a Coffee and
- *  GitHub Sponsors pages, in Safari. */
-const DONATE = { coffee: "https://buymeacoffee.com/barismd", sponsors: "https://github.com/sponsors/barismd" };
-VIEWS.donate = () => pageHtml(t("Support BariStore"), `<div class="card"><div class="li" style="padding-top:16px;padding-bottom:16px">
-      <img src="logo.png" alt="" width="52" height="52" style="border-radius:13px;flex:none">
-      <div class="grow small" style="line-height:1.45">${t("BariStore is free, with no ads and no tracking. If you find it useful, your support helps its development continue.")}</div></div></div>
-    <div class="card ics" style="margin-top:22px">
-      ${navRow(`openOut('${DONATE.coffee}')`, sq("cup", COLOURS.orange), "Buy me a coffee")}
-      ${navRow(`openOut('${DONATE.sponsors}')`, sq("heart", COLOURS.pink), "GitHub Sponsors")}</div>
-    ${supporterRows()}
-    ${foot(t("Thank you! Telling a friend about BariStore helps too."))}`);
-VIEWS.about = () => pageHtml(t("About"), `<div class="card"><div class="li"><img src="logo.png" alt="" width="44" height="44" style="border-radius:11px">
+/** Options › Support BariStore: supporter credits maintained by this fork. */\nVIEWS.donate = () => pageHtml(t("Support BariStore"), `<div class="card">\n      ${supporterRows()}\n    </div>${foot(t("Thank you! Telling a friend about BariStore helps too."))}`);\nVIEWS.about = () => pageHtml(t("About"), `<div class="card"><div class="li"><img src="logo.png" alt="" width="44" height="44" style="border-radius:11px">
       <div class="grow"><div class="b">BariStore</div><div class="muted small">${ver(S.version)} · ${esc(APP)}</div></div></div></div>
     <div class="card ics" style="margin-top:22px">
       <button class="li tap act" onclick="actShown('update')">${sq("update", COLOURS.blue)}<span class="grow t">${t("Update BariStore")}</span></button></div>
