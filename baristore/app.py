@@ -15,7 +15,7 @@ from .apple import anisette, gsa, portal as portal_mod
 from .device import jit, jsjit, services, session as session_mod
 from .install import Installed
 from .log import line as log
-from .pairing import flow, netinfo
+from .pairing import flow, identity, netinfo
 from .sign import bundle, p12
 
 DEVMODE_OFF = "Developer Mode is off. Turn it on in Settings › Privacy & Security, then try again."
@@ -2954,6 +2954,26 @@ class App:
         if not install.place_pairing_file(s, bundle_id, kind, record):
             raise TaskError("This app does not read a pairing file.")
         return "The app has the pairing file now."
+
+    def import_pairing(self, data):
+        """Import a complete RemotePairing plist without changing Apple ID or signing data."""
+        if not self.busy_lock.acquire(False):
+            raise TaskError("Wait for the current task to finish before importing a pairing file.")
+        try:
+            record = identity.PairingRecord.from_import_bytes(data)
+            if record is None:
+                raise TaskError("This is not a valid BariStore/RemotePairing .pair or .plist file.")
+            state.write_private(flow.record_path(), record.to_xml())
+            with self.session_lock:
+                self.session = None
+            with self.lock:
+                self.i["setup"].update(paired=True, udid=record.peer.udid, device_name=record.peer.name, devmode=None)
+                self.i["device_apps"] = []
+                self.i["app_ids"] = None
+            log("pairing: imported RemotePairing identity %s" % record.host.identifier)
+            return "Pairing file imported. Connect LocalDevVPN before using the device. Your Apple ID and certificates were left unchanged."
+        finally:
+            self.busy_lock.release()
 
     def export_pairing(self):
         """Options › Pairing › Export: the page shares the file."""
