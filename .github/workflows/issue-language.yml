@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   language:
-    if: github.repository == 'barismd/BariStore'
+    if: github.repository == 'ttaat9553-art/B-S'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
