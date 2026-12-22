@@ -12,8 +12,8 @@ rootshell 1.0.18 took out the WebAssembly runtime BariStore ran in. BariStore no
   Minis and **1.2.4** in rootshell; they say that BariStore goes on in a-Shell, and they can move everything there.
 - **It can no longer be installed there.** The install line now installs BariStore in a-Shell and a-Shell mini
   only.
-- Their code stays on GitHub: [Open Minis](https://github.com/ttaat9553-art/B-S/tree/v1.1.3#readme) (1.1.3) and
-  [rootshell](https://github.com/ttaat9553-art/B-S/tree/v1.2.4#readme) (1.2.4).
+- Their code stays on GitHub: Open Minis (1.1.3) and
+  rootshell (1.2.4).
 
 ## Switching to a-Shell
 
@@ -62,6 +62,6 @@ again; an app you added as an IPA asks for it only then.
   certificate (Options › Apple ID › Certificates).
 
 For the curious: the file is JSON (`baristore_switch`, `kdf`, `iterations`, `salt`, `nonce`, `data`); made by
-`src/switch.rs` of [rootshell 1.2.4](https://github.com/ttaat9553-art/B-S/blob/v1.2.4/src/switch.rs) and
-[Open Minis 1.1.3](https://github.com/ttaat9553-art/B-S/blob/v1.1.3/src/switch.rs), opened by
+`src/switch.rs` of rootshell 1.2.4 and
+Open Minis 1.1.3, opened by
 [`baristore/switch.py`](../baristore/switch.py).
