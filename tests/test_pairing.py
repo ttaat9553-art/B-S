@@ -487,5 +487,27 @@ class WifiInterface(unittest.TestCase):
         self.assertEqual(netinfo.discover()["wifi"]["iface"], "en2")
 
 
+class ImportedPairingRecordTests(unittest.TestCase):
+    def test_import_requires_complete_remote_pairing_identity(self):
+        host = identity.HostIdentity.generate()
+        valid = plistlib.dumps(host.base_dict(), fmt=plistlib.FMT_XML)
+        record = identity.PairingRecord.from_import_bytes(valid)
+        self.assertIsNotNone(record)
+        self.assertEqual(record.host.identifier, host.identifier)
+        self.assertEqual(record.host.public_key(), host.public_key())
+
+        incomplete = host.base_dict()
+        incomplete.pop("alt_irk")
+        self.assertIsNone(identity.PairingRecord.from_import_bytes(
+            plistlib.dumps(incomplete, fmt=plistlib.FMT_XML)))
+
+        mismatched = host.base_dict()
+        mismatched["public_key"] = bytes(32)
+        self.assertIsNone(identity.PairingRecord.from_import_bytes(
+            plistlib.dumps(mismatched, fmt=plistlib.FMT_XML)))
+
+        self.assertIsNone(identity.PairingRecord.from_import_bytes(b"<plist/>"))
+
+
 if __name__ == "__main__":
     unittest.main()
