@@ -43,7 +43,7 @@ setup's **Switching from another version?** takes here (`switch.py`).
   their branch's `__init__.py` says.
 - Say "untested on device" until the owner confirms. Device tests come in batches the owner runs; keep their
   effort low.
-- Commits are the owner's (author `barismd <76644603+barismd@users.noreply.github.com>`) with the agent as
+- Commits retain their existing authorship; the agent is credited as
   co-author: the message ends with its `Co-Authored-By` line and nothing after it. **No chat or session links in
   commits** (owner, 2026-12-01: "bi daha da koyulmasın"): never a `Claude-Session:` line.
 - Branches: `main` holds the stable releases (`v<VERSION>` tags, `.github/workflows/release.yml` publishes them);
