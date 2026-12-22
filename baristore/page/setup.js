@@ -22,6 +22,9 @@ async function setLanguage(code) {
 }
 /** The device's iOS, when BariStore could read it: below 27 its RemotePairing cannot pair with BariStore. */
 function oldIos() {
+  // Manual import reuses an existing RemotePairing identity and skips the
+  // device-initiated pair-setup flow that requires iOS 27.
+  if (S.setup.paired) return "";
   const major = parseInt(String(S.ios || ""), 10);
   return major > 0 && major < 27 ? S.ios : "";
 }
