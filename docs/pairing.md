@@ -14,7 +14,7 @@ checks, reports) is in main's history: commit `94f8072`,
 up to commit `4e12d4e`.
 
 ```
-curl -fsSL https://barismd.github.io/BariStore/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh
 ```
 
 ## 1. What happens
