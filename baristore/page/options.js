@@ -111,8 +111,35 @@ VIEWS.pairing = () => {
       <div>${st.paired ? t("Paired") : t("Not paired")}</div><div class="muted small">${esc(st.device_name || "")}${st.devmode === false ? " · " + t("Developer Mode off") : ""}</div></div></div></div>
     <div class="card ics" style="margin-top:22px">
       ${st.paired ? `<button class="li tap act" onclick="exportPairing()">${sq("share", COLOURS.blue)}<span class="grow t">${t("Export pairing file")}</span></button>` : ""}
+      <button class="li tap act" onclick="pickPairing()">${sq("file", COLOURS.blue)}<span class="grow t">${t("Import pairing file (.pair / .plist)")}</span></button>
       <button class="li tap act" onclick="startPairing()">${sq("refresh", COLOURS.green)}<span class="grow t">${t("Pair again")}</span></button></div>`);
 };
+async function exportPairing() {
+function pickPairing() {
+  document.querySelectorAll("input.picker").forEach((i) => i.remove());
+  const input = document.createElement("input");
+  input.type = "file";
+  input.className = "picker";
+  document.body.appendChild(input);
+  input.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (!file || file.size <= 0 || file.size > (1 << 20)) {
+      if (file) toast("Choose a non-empty pairing file smaller than 1 MB.", true);
+      return;
+    }
+    try {
+      const response = await timed(T + "/api/import-pairing", { method: "POST", body: file }, 60000);
+      const result = await response.json();
+      await poll();
+      toast(result.message || (result.ok ? "Pairing file imported." : "Could not import that pairing file."), !result.ok);
+    } catch (e) {
+      toast("Could not read or import that pairing file. Try again.", true);
+    }
+  });
+  input.addEventListener("cancel", () => input.remove());
+  input.click();
+}
 async function exportPairing() {
   const r = await act("export_pairing");
   if (!r.ok) { toast(r.message, true); return; }
