@@ -124,7 +124,7 @@ def _report(app, checks):
     return "\n".join(out)
 
 
-ISSUES = "https://github.com/barismd/BariStore/issues/new"
+ISSUES = "https://github.com/ttaat9553-art/B-S/issues/new"
 # GitHub answers 414 to a longer address (about 8 KB): the log's oldest lines
 # are left out to fit.
 URL_LIMIT = 7800
