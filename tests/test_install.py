@@ -127,7 +127,7 @@ class Install(unittest.TestCase):
             script = f.read()
         r = subprocess.run(["sh", "-c", script], capture_output=True, env=self.env(TERM_PROGRAM="rootshell"),
                            cwd=self.docs, timeout=60)
-        self.assertIn("curl -fsSL https://ttaat9553-art.github.io/B-S/install.sh | sh", r.stdout.decode())
+        self.assertIn("curl -fsSL https://barismd.github.io/BariStore/install.sh | sh", r.stdout.decode())
         self.assertEqual(os.listdir(self.docs), [])
 
     def test_failed_download_keeps_the_install(self):

@@ -209,16 +209,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         route, query = r
         app = self.server.web.app
-        if route == "/api/import-pairing":
-            body = self._body(1 << 20)
-            if body is None:
-                return
-            if not body:
-                return self._json({"ok": False, "message": "Choose a pairing file first."})
-            try:
-                return self._json({"ok": True, "message": app.import_pairing(body)})
-            except Exception as e:
-                return self._json({"ok": False, "message": str(e) or "Could not import that pairing file."})
         if route.startswith("/api/upload-icon"):
             # A picture for an app's icon (the page sends it square, 512 px).
             body = self._body(4 << 20)

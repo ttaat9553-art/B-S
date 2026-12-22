@@ -6,5 +6,5 @@ VERSION = "1.6.3"
 
 # Where this build is published: the branch `baristore update` and the
 # install line take it from.
-REPOSITORY = "ttaat9553-art/B-S"
-BRANCH = "upgrade/upstream-v1.6.3-pairing-import"
+REPOSITORY = "barismd/BariStore"
+BRANCH = "main"

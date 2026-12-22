@@ -22,9 +22,6 @@ async function setLanguage(code) {
 }
 /** The device's iOS, when BariStore could read it: below 27 its RemotePairing cannot pair with BariStore. */
 function oldIos() {
-  // Manual import reuses an existing RemotePairing identity and skips the
-  // device-initiated pair-setup flow that requires iOS 27.
-  if (S.setup.paired) return "";
   const major = parseInt(String(S.ios || ""), 10);
   return major > 0 && major < 27 ? S.ios : "";
 }
@@ -69,7 +66,7 @@ VIEWS.setup = () => {
       <h1>${t("BariStore needs iOS 27")}</h1>
       <p class="lead">${t("This device has iOS {0}. BariStore pairs with iOS 27 and later: update the device in {1}, then type <b>baristore</b> in {2} again.",
         esc(old), t("Settings › General › Software Update"), APP)}</p>
-      <div class="end">${languagePicker()}<button class="btn sec" onclick="pickPairing()">${t("Import pairing file (.pair / .plist)")}</button></div></div>`;
+      <div class="end">${languagePicker()}</div></div>`;
   }
   let body = "";
   if (step === 1) {
@@ -95,8 +92,7 @@ VIEWS.setup = () => {
       <details><summary>${t("Developer Mode missing?")}</summary>
         <p>${t("Start pairing to reveal it. The floating window shows the code.")}</p></details>
       ${settingsDrawing()}
-      <div class="end"><button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>
-        <button class="btn sec" onclick="pickPairing()">${t("Import pairing file (.pair / .plist)")}</button>${again}</div>`;
+      <div class="end"><button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>${again}</div>`;
   } else if (step === 3) {
     body = `<h1>${t("Apple ID")}</h1>
       <p class="lead">${t("Sign in with your Apple ID. A free one is enough.")}</p>
