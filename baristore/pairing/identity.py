@@ -92,6 +92,25 @@ class PairingRecord:
         return cls(host, Peer(text("peer_udid"), text("peer_identifier"), text("peer_name"), text("peer_model"),
                               raw("peer_alt_irk"), raw("peer_public_key")))
 
+    @classmethod
+    def from_import_bytes(cls, data):
+        """Validate a complete, portable RemotePairing identity before replacing the saved record."""
+        try:
+            d = plistlib.loads(data)
+        except Exception:
+            return None
+        if not isinstance(d, dict):
+            return None
+        required = (("private_key", 32), ("public_key", 32), ("alt_irk", 16))
+        for key, size in required:
+            value = d.get(key)
+            if not isinstance(value, bytes) or len(value) != size:
+                return None
+        identifier = d.get("identifier")
+        if not isinstance(identifier, str) or not identifier.strip():
+            return None
+        return cls.from_bytes(data)
+
     def to_xml(self):
         d = self.host.base_dict()
         d.update({"peer_udid": self.peer.udid, "peer_identifier": self.peer.identifier, "peer_name": self.peer.name,
