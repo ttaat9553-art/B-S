@@ -28,7 +28,7 @@ if [ "$TERM_PROGRAM" != "a-Shell" ]; then
 fi
 
 DOCS="$HOME/Documents"
-TARBALL="${BARISTORE_TARBALL:-https://codeload.github.com/barismd/BariStore/tar.gz/refs/heads/main}"
+TARBALL="${BARISTORE_TARBALL:-https://codeload.github.com/ttaat9553-art/B-S/tar.gz/refs/heads/upgrade/upstream-v1.6.3-pairing-import}"
 APP="$DOCS/.baristore/app"
 WORK="$DOCS/.baristore/install"
 
