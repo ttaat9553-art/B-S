@@ -69,7 +69,7 @@ VIEWS.setup = () => {
       <h1>${t("BariStore needs iOS 27")}</h1>
       <p class="lead">${t("This device has iOS {0}. BariStore pairs with iOS 27 and later: update the device in {1}, then type <b>baristore</b> in {2} again.",
         esc(old), t("Settings › General › Software Update"), APP)}</p>
-      <div class="end">${languagePicker()}</div></div>`;
+      <div class="end">${languagePicker()}<button class="btn sec" onclick="pickPairing()">${t("Import pairing file (.pair / .plist)")}</button></div></div>`;
   }
   let body = "";
   if (step === 1) {
