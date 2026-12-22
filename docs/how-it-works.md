@@ -46,7 +46,7 @@ reads and sizes the icon you choose with `png.py` (its own PNG code). It names t
 ## Install and start
 
 ```sh
-curl -fsSL https://barismd.github.io/BariStore/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh
 ```
 
 `docs/install.sh` (the website serves it) downloads main's tarball, puts the `baristore` package in
