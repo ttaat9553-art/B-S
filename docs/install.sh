@@ -1,5 +1,5 @@
 #!/bin/sh
-# BariStore for a-Shell and a-Shell mini (this fork's install line, https://barismd.github.io/BariStore/):
+# BariStore for a-Shell and a-Shell mini (this fork's install line, https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/):
 #   curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh
 # Puts BariStore in Documents/.baristore/app and the `baristore` command in
 # Documents/bin (a-Shell looks for commands there). Run it again to install
