@@ -478,7 +478,11 @@ function quit() {
   finishSlide();
   toExitEntry();
 }
-/** Options › Support BariStore: supporter credits maintained by this fork. */\nVIEWS.donate = () => pageHtml(t("Support BariStore"), `<div class="card">\n      ${supporterRows()}\n    </div>${foot(t("Thank you! Telling a friend about BariStore helps too."))}`);\nVIEWS.about = () => pageHtml(t("About"), `<div class="card"><div class="li"><img src="logo.png" alt="" width="44" height="44" style="border-radius:11px">
+/** Options › Support BariStore: supporter credits maintained by this fork. */
+VIEWS.donate = () => pageHtml(t("Support BariStore"), `<div class="card">
+      ${supporterRows()}
+    </div>${foot(t("Thank you! Telling a friend about BariStore helps too."))}`);
+VIEWS.about = () => pageHtml(t("About"), `<div class="card"><div class="li"><img src="logo.png" alt="" width="44" height="44" style="border-radius:11px">
       <div class="grow"><div class="b">BariStore</div><div class="muted small">${ver(S.version)} · ${esc(APP)}</div></div></div></div>
     <div class="card ics" style="margin-top:22px">
       <button class="li tap act" onclick="actShown('update')">${sq("update", COLOURS.blue)}<span class="grow t">${t("Update BariStore")}</span></button></div>
