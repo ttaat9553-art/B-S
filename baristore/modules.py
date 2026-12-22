@@ -25,7 +25,7 @@ LIMIT = 512 << 10
 ID = r"[a-z][a-z0-9]*(?:[.-][a-z0-9]+){1,12}"
 KEY = r"[a-z][a-z0-9_]{0,31}"
 COMMUNITY = "https://raw.githubusercontent.com/barismd/BariStore-Modules/main/catalog.json"
-SUPPORT = "https://raw.githubusercontent.com/barismd/BariStore/lists/supporters.json"
+SUPPORT = "https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/lists/supporters.json"
 FIELDS = {"apiVersion", "id", "name", "author", "version", "updateURL", "icon", "sources", "featured", "news",
           "settings", "runtime", "preferences", "ownAppsOnly", "targets", "installOptions", "processor", "renameChoices", "conflicts", "destination", "folder", "commands", "language", "wasm", "requests"}
 OPS = {"rename", "increased_memory", "remove_extensions", "icon"}
