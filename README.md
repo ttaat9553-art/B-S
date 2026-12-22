@@ -11,7 +11,6 @@ Install, refresh and update sideloaded apps with a free Apple ID.</p>
 <a href="docs/how-it-works.md">How it works</a></p>
 
 
-<sub>BariStore is free. If it helps you, you can support it here.</sub></p>
 
 <p align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/dark/featured.jpg"><img src="docs/readme/featured.jpg" width="24%" alt="Apps from your sources"></picture>
@@ -31,14 +30,14 @@ On an iPhone or iPad with iOS 27 or newer:
 1. Get [a-Shell](https://apps.apple.com/app/id1473805438) or
    [a-Shell mini](https://apps.apple.com/app/id1543537943), and
    [Clash Mi](https://apps.apple.com/app/id6744321968), from the App Store.
-2. Make Clash Mi a loopback VPN: on the [website](https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import#loopback), tap
+2. Make Clash Mi a loopback VPN: on the [website](https://github.com/ttaat9553-art/B-S/blob/upgrade/upstream-v1.6.3-pairing-import/docs/index.html#loopback), tap
    **Add to Clash Mi**, then **Add**; choose it and connect.
    <details><summary>Add manually</summary>
 
    In Clash Mi, **Add Profile Link**:
 
    ```
-   https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-importloopback.yaml
+   https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/loopback.yaml
    ```
 
    LocalDevVPN, or another loopback VPN you already have, works too.
@@ -47,7 +46,7 @@ On an iPhone or iPad with iOS 27 or newer:
 3. Paste this line into a-Shell:
 
    ```sh
-   curl -fsSL https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-importinstall.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/ttaat9553-art/B-S/upgrade/upstream-v1.6.3-pairing-import/docs/install.sh | sh
    ```
 
 4. Type `baristore`. The store opens and guides you through the rest.
@@ -86,7 +85,7 @@ you like) and Open an app with JIT.
   500 sources at once (a TXT or JSON list), export them, drag them into your order, turn one off without
   removing it.
 - **Links:** an `ashell://` link opens a source, an app, an IPA or a certificate in BariStore; make one on the
-  [link page](https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-importlinks.html).
+  [link page](https://github.com/ttaat9553-art/B-S/blob/upgrade/upstream-v1.6.3-pairing-import/docs/links.html).
 - **Your App IDs, your icons:** reuse or type App IDs, one App ID for an app and its extensions (or drop them),
   Increased Memory Limit, any picture as an app's icon.
 - **LiveContainer:** send an app or an IPA straight into it; LiveContainer2 and LiveContainer3 run more apps at
@@ -98,7 +97,7 @@ you like) and Open an app with JIT.
 - **Works with the other tools:** SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the
   certificate.
 - **[Modules](docs/modules/README.md):** add sources, installation options, translations and Shortcuts in
-  Options › Modules. Browse [Module guide](https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-importdocs/modules) or import a .bsm file.
+  Options › Modules. Browse [Module guide](docs/modules/README.md) or import a .bsm file.
   [Review module permissions and file transfers](docs/modules/README.md#before-you-install) before installing.
   Run `baristore --safe-mode` to pause all modules and keep their settings.
 - **In your language:** the store and the website speak English, Spanish, Portuguese, French, Turkish, Russian,
