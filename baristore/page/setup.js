@@ -49,7 +49,7 @@ function setupStep() {
 }
 /** Imports a RemotePairing .pair/.plist supplied by the user. */
 function importPairingFile() {
-  pickFile(".pair,.plist,application/x-plist", async (name, data) => {
+  pickFile("", async (name, data) => {
     const r = await act("pairing_import", { data });
     if (r.ok) toast(r.message);
     else toast(r.message, true);
