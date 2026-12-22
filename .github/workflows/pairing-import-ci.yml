@@ -6,7 +6,7 @@ on:
       - upgrade/upstream-v1.6.3-pairing-import
     paths:
       - "baristore/**"
-      - "tests/test_pairing_import.py"
+      - "tests/**"
       - ".github/workflows/pairing-import-ci.yml"
   workflow_dispatch:
 
@@ -16,11 +16,18 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install cryptography
-      - run: python -m compileall -q baristore
-      - run: python -m unittest discover -s tests -p 'test_pairing_import.py'
+      - name: Full test suite
+        run: |
+          python -m pip install -q cryptography pillow
+          for t in tests/test_*.py; do python3 -I "$t" || exit 1; done
+      - name: Compatibility with a-Shell's cryptography
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ashell"
+          "$RUNNER_TEMP/ashell/bin/pip" install -q "cryptography==3.4.8" pillow
+          for t in tests/test_*.py; do "$RUNNER_TEMP/ashell/bin/python" -I "$t" || exit 1; done
