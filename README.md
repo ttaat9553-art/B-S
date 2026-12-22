@@ -5,13 +5,13 @@
 <p align="center"><b>An app store for iPhone and iPad that needs no computer.</b><br>
 Install, refresh and update sideloaded apps with a free Apple ID.</p>
 
-<p align="center"><a href="https://barismd.github.io/BariStore/">Website</a> ·
+<p align="center"><a href="https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/">Website</a> ·
 <a href="#install">Install</a> ·
 <a href="docs/shortcut.md">Shortcuts</a> ·
 <a href="docs/how-it-works.md">How it works</a></p>
 
-<p align="center"><a href="https://buymeacoffee.com/barismd"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" height="34" alt="Buy me a coffee"></a>
-<a href="https://github.com/sponsors/barismd"><img src="https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" height="34" alt="Sponsor on GitHub"></a><br>
+<p align="center"><a href="https://github.com/ttaat9553-art/B-S"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" height="34" alt="Buy me a coffee"></a>
+<a href="https://github.com/ttaat9553-art/B-S"><img src="https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" height="34" alt="Sponsor on GitHub"></a><br>
 <sub>BariStore is free. If it helps you, you can support it here.</sub></p>
 
 <p align="center">
@@ -32,14 +32,14 @@ On an iPhone or iPad with iOS 27 or newer:
 1. Get [a-Shell](https://apps.apple.com/app/id1473805438) or
    [a-Shell mini](https://apps.apple.com/app/id1543537943), and
    [Clash Mi](https://apps.apple.com/app/id6744321968), from the App Store.
-2. Make Clash Mi a loopback VPN: on the [website](https://barismd.github.io/BariStore/#loopback), tap
+2. Make Clash Mi a loopback VPN: on the [website](https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/#loopback), tap
    **Add to Clash Mi**, then **Add**; choose it and connect.
    <details><summary>Add manually</summary>
 
    In Clash Mi, **Add Profile Link**:
 
    ```
-   https://barismd.github.io/BariStore/loopback.yaml
+   https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/loopback.yaml
    ```
 
    LocalDevVPN, or another loopback VPN you already have, works too.
@@ -48,7 +48,7 @@ On an iPhone or iPad with iOS 27 or newer:
 3. Paste this line into a-Shell:
 
    ```sh
-   curl -fsSL https://barismd.github.io/BariStore/install.sh | sh
+   curl -fsSL https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/install.sh | sh
    ```
 
 4. Type `baristore`. The store opens and guides you through the rest.
@@ -87,7 +87,7 @@ you like) and Open an app with JIT.
   500 sources at once (a TXT or JSON list), export them, drag them into your order, turn one off without
   removing it.
 - **Links:** an `ashell://` link opens a source, an app, an IPA or a certificate in BariStore; make one on the
-  [link page](https://barismd.github.io/BariStore/links.html).
+  [link page](https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/links.html).
 - **Your App IDs, your icons:** reuse or type App IDs, one App ID for an app and its extensions (or drop them),
   Increased Memory Limit, any picture as an app's icon.
 - **LiveContainer:** send an app or an IPA straight into it; LiveContainer2 and LiveContainer3 run more apps at
@@ -99,7 +99,7 @@ you like) and Open an app with JIT.
 - **Works with the other tools:** SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the
   certificate.
 - **[Modules](docs/modules/README.md):** add sources, installation options, translations and Shortcuts in
-  Options › Modules. Browse [Community Modules](https://github.com/barismd/BariStore-Modules) or import a .bsm file.
+  Options › Modules. Browse [Community Modules](https://github.com/ttaat9553-art/B-S/tree/upgrade/upstream-v1.6.3-pairing-import/docs/modules) or import a .bsm file.
   [Review module permissions and file transfers](docs/modules/README.md#before-you-install) before installing.
   Run `baristore --safe-mode` to pause all modules and keep their settings.
 - **In your language:** the store and the website speak English, Spanish, Portuguese, French, Turkish, Russian,
